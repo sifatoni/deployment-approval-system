@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Deployment Approval System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #007bff;
+        }
+        .user-info {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #ddd;
+        }
+        .tab {
+            padding: 15px 30px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #007bff;
+            border-bottom: 3px solid #007bff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .users-table th,
+        .users-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .users-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        .users-table tr:hover {
+            background: #f8f9fa;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+        }
+        .close:hover {
+            color: #333;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🔧 Admin Panel</h1>
+            <div class="user-info">
+                <span id="userName">Master Admin</span>
+                <button onclick="goToModules()" class="btn btn-secondary">View Modules</button>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </header>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('users')">User Management</button>
+                <button class="tab" onclick="showTab('roles')">Roles & Permissions</button>
+                <button class="tab" onclick="showTab('settings')">Settings</button>
+            </div>
+
+            <div id="successMessage" class="success-message"></div>
+            <div id="errorMessage" class="error-message"></div>
+
+            <!-- Users Tab -->
+            <div id="users-tab" class="tab-content active">
+                <h2>User Management</h2>
+                <button onclick="showCreateUserModal()" class="btn btn-primary">Create New User</button>
+                
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Designation</th>
+                            <th>Role</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px;">Loading users...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Roles Tab -->
+            <div id="roles-tab" class="tab-content">
+                <h2>Roles & Permissions</h2>
+                <p style="color: #666; margin-top: 10px;">Configure user roles and their permissions here.</p>
+                <div style="margin-top: 30px;">
+                    <h3>Available Roles:</h3>
+                    <ul style="margin-top: 15px; line-height: 2;">
+                        <li><strong>master</strong> - Full system access (Admin)</li>
+                        <li><strong>uploader</strong> - Can upload designs, SRS, APK, Web links</li>
+                        <li><strong>approver</strong> - Can approve/deny deployments</li>
+                        <li><strong>viewer</strong> - Read-only access</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="settings-tab" class="tab-content">
+                <h2>System Settings</h2>
+                <div style="margin-top: 30px;">
+                    <h3>Change Master Admin Password</h3>
+                    <div class="form-group">
+                        <label>New Password</label>
+                        <input type="password" id="newPassword" placeholder="Enter new password">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <input type="password" id="confirmPassword" placeholder="Confirm new password">
+                    </div>
+                    <button onclick="changePassword()" class="btn btn-primary">Update Password</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create/Edit User Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Create New User</h2>
+            <form id="userForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label>User ID *</label>
+                    <input type="text" id="userId" name="userId" required>
+                </div>
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Designation *</label>
+                    <input type="text" id="designation" name="designation" required>
+                </div>
+                <div class="form-group">
+                    <label>Roles * (Select one or more)</label>
+                    <div style="border: 1px solid #ddd; padding: 15px; border-radius: 4px;">
+                        <label style="display: block; margin-bottom: 10px; font-weight: normal;">
+                            <input type="checkbox" name="roles" value="uploader" style="width: auto; margin-right: 8px;">
+                            Uploader - Can upload designs, SRS, APK, Web links
+                        </label>
+                        <label style="display: block; margin-bottom: 10px; font-weight: normal;">
+                            <input type="checkbox" name="roles" value="approver" style="width: auto; margin-right: 8px;">
+                            Approver - Can approve/deny deployments
+                        </label>
+                        <label style="display: block; margin-bottom: 10px; font-weight: normal;">
+                            <input type="checkbox" name="roles" value="viewer" style="width: auto; margin-right: 8px;">
+                            Viewer - Read-only access
+                        </label>
+                        <label style="display: block; margin-bottom: 0; font-weight: normal;">
+                            <input type="checkbox" name="roles" value="master" style="width: auto; margin-right: 8px;">
+                            Master Admin - Full system access
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="button" onclick="saveUser(event)" class="btn btn-primary">Save User</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        // Load current user
+        async function loadCurrentUser() {
+            try {
+                const response = await fetch('/api/current-user');
+                if (response.ok) {
+                    currentUser = await response.json();
+                    document.getElementById('userName').textContent = currentUser.name;
+                } else {
+                    window.location.href = '/login.html';
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+                window.location.href = '/login.html';
+            }
+        }
+
+        // Load users
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                if (response.ok) {
+                    const users = await response.json();
+                    displayUsers(users);
+                } else {
+                    showError('Failed to load users');
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                showError('Error loading users');
+            }
+        }
+
+        // Display users in table
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px;">No users found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => {
+                // Format roles as comma-separated string or array
+                const rolesDisplay = Array.isArray(user.role) 
+                    ? user.role.join(', ') 
+                    : user.role;
+                
+                return `
+                    <tr>
+                        <td>${user.userId}</td>
+                        <td>${user.name}</td>
+                        <td>${user.designation}</td>
+                        <td><span style="font-size: 12px; background: #e3f2fd; padding: 4px 8px; border-radius: 3px; display: inline-block; margin: 2px;">${rolesDisplay}</span></td>
+                        <td>
+                            ${user.userId !== 'Admin' ? `
+                                <button class="btn btn-small btn-danger" onclick="deleteUser('${user.userId}')">Delete</button>
+                            ` : '<em>Master Account</em>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Show create user modal
+        function showCreateUserModal() {
+            document.getElementById('modalTitle').textContent = 'Create New User';
+            document.getElementById('userForm').reset();
+            
+            // Uncheck all role checkboxes
+            document.querySelectorAll('input[name="roles"]').forEach(cb => {
+                cb.checked = false;
+            });
+            
+            document.getElementById('userId').readOnly = false;
+            document.getElementById('userModal').style.display = 'block';
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+
+        // Save user
+        async function saveUser(event) {
+            if (event) event.preventDefault();
+            
+            console.log('saveUser function called');
+            
+            // Get form elements
+            const userIdEl = document.getElementById('userId');
+            const nameEl = document.getElementById('name');
+            const designationEl = document.getElementById('designation');
+            const passwordEl = document.getElementById('password');
+            
+            // Check if elements exist
+            if (!userIdEl || !nameEl || !designationEl || !passwordEl) {
+                console.error('Form elements not found!');
+                showError('Form initialization error. Please refresh the page.');
+                return;
+            }
+            
+            // Get values
+            const userId = userIdEl.value.trim();
+            const name = nameEl.value.trim();
+            const designation = designationEl.value.trim();
+            const password = passwordEl.value;
+            
+            console.log('Form values:', { userId, name, designation, password: '***' });
+            
+            // Get selected roles
+            const roleCheckboxes = document.querySelectorAll('input[name="roles"]:checked');
+            const selectedRoles = Array.from(roleCheckboxes).map(cb => cb.value);
+            
+            console.log('Selected roles:', selectedRoles);
+            
+            if (selectedRoles.length === 0) {
+                showError('Please select at least one role');
+                return;
+            }
+            
+            if (!userId || !name || !designation || !password) {
+                showError('Please fill in all required fields');
+                return;
+            }
+            
+            const formData = {
+                userId: userId,
+                name: name,
+                designation: designation,
+                role: selectedRoles,
+                password: password
+            };
+            
+            console.log('Sending user data:', formData);
+            
+            try {
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                console.log('Server response:', result);
+                
+                if (response.ok) {
+                    showSuccess('User created successfully');
+                    closeModal();
+                    await loadUsers();
+                } else {
+                    showError(result.error || 'Failed to create user');
+                }
+            } catch (error) {
+                console.error('Error creating user:', error);
+                showError('Error creating user: ' + error.message);
+            }
+        }
+
+        // Delete user
+        async function deleteUser(userId) {
+            if (!confirm(`Are you sure you want to delete user: ${userId}?`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/users/${userId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showSuccess('User deleted successfully');
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    showError(error.error || 'Failed to delete user');
+                }
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                showError('Error deleting user');
+            }
+        }
+
+        // Change password
+        async function changePassword() {
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (!newPassword || !confirmPassword) {
+                showError('Please fill in all password fields');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showError('Passwords do not match');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/users/Admin', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: newPassword })
+                });
+                
+                if (response.ok) {
+                    showSuccess('Password updated successfully');
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                } else {
+                    showError('Failed to update password');
+                }
+            } catch (error) {
+                console.error('Error updating password:', error);
+                showError('Error updating password');
+            }
+        }
+
+        // Show/hide tabs
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Go to modules page
+        function goToModules() {
+            window.location.href = '/index.html';
+        }
+
+        // Logout
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/login.html';
+        }
+
+        // Initialize
+        (async () => {
+            await loadCurrentUser();
+            await loadUsers();
+        })();
+    </script>
+</body>
+</html>

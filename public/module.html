@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module Details</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .back-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        .back-btn:hover {
+            background: #545b62;
+        }
+        h1 {
+            color: #007bff;
+            margin-top: 10px;
+        }
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .section:last-child {
+            border-bottom: none;
+        }
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .info-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .info-item strong {
+            display: block;
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        .info-item span {
+            font-size: 16px;
+            color: #333;
+        }
+        .link-btn {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            margin-right: 10px;
+            margin-top: 5px;
+        }
+        .link-btn:hover {
+            background: #0056b3;
+        }
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .status-ready {
+            background: #28a745;
+            color: white;
+        }
+        .status-pending {
+            background: #ffc107;
+            color: #333;
+        }
+        .status-denied {
+            background: #dc3545;
+            color: white;
+        }
+        .status-not-ready {
+            background: #dc3545;
+            color: white;
+        }
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/index.html" class="back-btn">← Back to Modules</a>
+            <h1 id="moduleName">Loading...</h1>
+        </div>
+
+        <div id="content" class="content">
+            <div class="loading">
+                <h3>Loading module details...</h3>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadModule() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const moduleId = urlParams.get('id');
+
+            if (!moduleId) {
+                document.getElementById('content').innerHTML = '<div class="loading"><h3>Invalid module ID</h3></div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/modules/${moduleId}`);
+                if (response.ok) {
+                    const module = await response.json();
+                    displayModule(module);
+                } else {
+                    document.getElementById('content').innerHTML = '<div class="loading"><h3>Module not found</h3></div>';
+                }
+            } catch (error) {
+                console.error('Error loading module:', error);
+                document.getElementById('content').innerHTML = '<div class="loading"><h3>Error loading module</h3></div>';
+            }
+        }
+
+        function displayModule(module) {
+            document.getElementById('moduleName').textContent = module.moduleName;
+            document.title = module.moduleName + ' - Module Details';
+
+            const statusClass = getStatusClass(module.status);
+
+            document.getElementById('content').innerHTML = `
+                <div class="section">
+                    <h2>Basic Information</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <strong>Status</strong>
+                            <span class="status-badge status-${statusClass}">${module.status}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Created By</strong>
+                            <span>${module.createdBy}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Deadline</strong>
+                            <span>${new Date(module.deadline).toLocaleDateString('bn-BD')}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Created At</strong>
+                            <span>${new Date(module.createdAt).toLocaleString('bn-BD')}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Design Links</h2>
+                    <div>
+                        <a href="${module.viewerLink}" target="_blank" class="link-btn">📱 Figma Viewer</a>
+                        <a href="${module.prototypeLink}" target="_blank" class="link-btn">🎨 Figma Prototype</a>
+                        <a href="${module.devLink}" target="_blank" class="link-btn">💻 Dev Link</a>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>SRS Files</h2>
+                    ${module.srsFiles.length > 0 ? `
+                        <div>
+                            ${module.srsFiles.map(file => `
+                                <a href="/api/download/srs/${file.filename}" class="link-btn">📄 ${file.originalname}</a>
+                            `).join('')}
+                        </div>
+                    ` : '<p style="color: #999;">No SRS files uploaded yet</p>'}
+                </div>
+
+                <div class="section">
+                    <h2>Approvers & Approvals</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <strong>Total Approvers</strong>
+                            <span>${module.approvers.length}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Approvals Received</strong>
+                            <span>${module.approvals.length}/${module.approvers.length}</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <strong>Approvers:</strong> ${module.approvers.join(', ') || 'None'}
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Versions</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <strong>APK Versions</strong>
+                            <span>${module.apkVersions.length}</span>
+                        </div>
+                        <div class="info-item">
+                            <strong>Web Versions</strong>
+                            <span>${module.webVersions.length}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getStatusClass(status) {
+            if (status === 'Ready For Deployment') return 'ready';
+            if (status === 'Denied') return 'denied';
+            if (status === 'Pending Approval') return 'pending';
+            return 'not-ready';
+        }
+
+        loadModule();
+    </script>
+</body>
+</html>
